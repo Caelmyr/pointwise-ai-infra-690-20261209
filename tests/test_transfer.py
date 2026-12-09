@@ -50,6 +50,25 @@ class TestTransfer(Terminal):
             "hold 1 2 3", INVALID, "hold 2 1 2",
         ])
 
+    def test_held_and_fallback_decisions_survive_a_cold_reopen(self):
+        primary = self.emit(0, 9, "even", 2)
+        backup = self.emit(1, 9, "odd", 2)
+        rescued = verdict("pair", True, 1, backup)
+        blocked = verdict("pair2", False, 2, primary)
+        live = self.register(
+            "hold 2 3",
+            f"take pair any {primary} {backup}",
+            "hold 1 2",
+            f"take pair2 any {primary} {backup}",
+            "archive rulings",
+        )
+        self.assertEqual(live, [
+            "hold 1 2 3", rescued, "hold 2 1 2", blocked, "archive 2 2 rulings",
+        ])
+        self.assertEqual(self.register("restore rulings", "history pair", "history pair2"), [
+            "restore 2 2 rulings", rescued, blocked,
+        ])
+
     def test_corrupt_paired_backup_prevents_loading(self):
         a = self.emit(4, 5, "a")
         b = self.emit(5, 6, "b")

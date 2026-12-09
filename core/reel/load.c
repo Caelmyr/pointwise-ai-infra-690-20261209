@@ -29,13 +29,17 @@ static bool collect(struct reel *out, FILE *file) {
     return fgetc(file) == EOF && !ferror(file);
 }
 
+static bool summaries_open(struct reel *reel) {
+    reel->summaries = calloc(STEP_CAP + 1, sizeof(*reel->summaries));
+    return reel->summaries != NULL;
+}
+
 bool reel_open(struct reel *out, const char *path) {
     *out = (struct reel){0};
     FILE *file = fopen(path, "rb");
     if (file == NULL) return false;
     out->cells = malloc(REEL_CAP);
-    out->transfer = malloc(REEL_CAP);
-    bool complete = out->cells != NULL && out->transfer != NULL && collect(out, file);
+    bool complete = out->cells != NULL && summaries_open(out) && collect(out, file);
     bool closed = fclose(file) == 0;
     if (!complete || !closed) {
         reel_close(out);
@@ -45,8 +49,16 @@ bool reel_open(struct reel *out, const char *path) {
 }
 
 void reel_close(struct reel *reel) {
+    if (reel->summaries != NULL) {
+        for (size_t step = 1; step <= STEP_CAP; ++step) {
+            free(reel->summaries[step].offset);
+            free(reel->summaries[step].ink);
+            free(reel->summaries[step].locked);
+            free(reel->summaries[step].witness);
+        }
+        free(reel->summaries);
+    }
     free(reel->cells);
-    free(reel->transfer);
     *reel = (struct reel){0};
 }
 

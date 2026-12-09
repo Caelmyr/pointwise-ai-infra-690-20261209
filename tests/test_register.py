@@ -41,6 +41,63 @@ class TestRegister(Terminal):
                                        f"check near {a}", f"take near first {a} {b}"),
                          [original, INVALID, INVALID, INVALID, INVALID, original])
 
+    # A late hold over a cell the proof actually samples must block delivery.
+    def test_late_hold_over_sampled_cell_blocks_a_standalone_check(self):
+        proof = self.emit(0, 9, "wide", 2)
+        self.assertEqual(self.register("hold 2 3", f"check blocked {proof}", "history blocked"), [
+            "hold 1 2 3", verdict("blocked", False, 1, proof), verdict("blocked", False, 1, proof),
+        ])
+
+    # Holds only count when they touch an actually sampled cell; gaps stay deliverable.
+    def test_hold_on_a_skipped_cell_does_not_block_the_sampled_proof(self):
+        proof = self.emit(1, 9, "odd", 2)
+        self.assertEqual(self.register("hold 2 3", f"check clear {proof}"), [
+            "hold 1 2 3", verdict("clear", True, 1, proof),
+        ])
+
+    # Overlapping windows on the same reel can differ in the cells they really take.
+    def test_hold_hitting_primary_gives_way_to_eligible_backup(self):
+        primary = self.emit(0, 9, "even", 2)
+        backup = self.emit(1, 9, "odd", 2)
+        self.assertEqual(self.register("hold 2 3", f"take lane any {primary} {backup}", "history lane"), [
+            "hold 1 2 3", verdict("lane", True, 1, backup), verdict("lane", True, 1, backup),
+        ])
+
+    def test_hold_hitting_only_backup_keeps_an_unrestricted_primary(self):
+        primary = self.emit(1, 9, "odd", 2)
+        backup = self.emit(0, 9, "even", 2)
+        self.assertEqual(self.register("hold 2 3", f"take lane first {primary} {backup}"), [
+            "hold 1 2 3", verdict("lane", True, 1, primary),
+        ])
+
+    def test_hold_hitting_both_sampled_sets_files_a_held_primary(self):
+        primary = self.emit(0, 9, "even", 2)
+        backup = self.emit(1, 9, "odd", 2)
+        commands = ["hold 2 3", "hold 1 2", f"take lane any {primary} {backup}", "history lane"]
+        self.assertEqual(self.register(*commands), [
+            "hold 1 2 3", "hold 2 1 2", verdict("lane", False, 2, primary), verdict("lane", False, 2, primary),
+        ])
+
+    def test_first_policy_still_prefers_a_clear_primary_in_argument_order(self):
+        primary = self.emit(4, 7, "first-offer")
+        backup = self.emit(7, 9, "second-offer")
+        self.assertEqual(self.register(f"take lane first {primary} {backup}"), [verdict("lane", True, 0, primary)])
+
+    def test_first_policy_lets_an_originally_restricted_primary_give_way(self):
+        primary = self.emit(0, 4, "restricted-offer")
+        backup = self.emit(4, 9, "clear-offer")
+        self.assertEqual(self.register(f"take lane first {primary} {backup}"), [verdict("lane", True, 0, backup)])
+
+    # A decision filed before a later hold keeps its original reply on replay and reload.
+    def test_later_hold_never_rewrites_an_accepted_history_or_archive(self):
+        proof = self.emit(1, 9, "odd", 2)
+        issued = verdict("kept", True, 0, proof)
+        live = self.register(f"check kept {proof}", "hold 3 4", f"check kept {proof}", "history kept", "archive kept")
+        self.assertEqual(live, [issued, "hold 1 3 4", issued, issued, "archive 1 1 kept"])
+        self.assertEqual(self.register("restore kept", "history kept", f"check kept {proof}"), [
+            "restore 1 1 kept", issued, issued,
+        ])
+
     def test_invalid_hold_keeps_count_and_last_valid_interval(self):
         actual = self.register("hold 4 4", "hold 0 20", "hold 9 10", "hold 2 1")
         self.assertEqual(actual, [INVALID, INVALID, "hold 1 9 10", INVALID])

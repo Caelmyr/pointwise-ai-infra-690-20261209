@@ -12,6 +12,28 @@ static bool read_proof(struct ticket *ticket, const struct reel *reel, const cha
     return ticket_read(paper, ticket) && ticket_matches(ticket, reel);
 }
 
+/* A late hold blocks a proof only when it overlaps a cell the proof actually samples. */
+static bool proof_blocked(const struct checker *desk, const struct ticket *ticket) {
+    const struct offer *offer = &ticket->offer;
+    for (size_t index = 0; index < desk->held; ++index) {
+        const struct hold *hold = &desk->holds[index];
+        if (hold->lo >= offer->hi || hold->hi <= offer->lo) continue;
+        size_t start = offer->lo;
+        if (hold->lo > start) {
+            size_t delta = hold->lo - start;
+            size_t hops = delta / offer->step;
+            if (hops * offer->step != delta) ++hops;
+            start += hops * offer->step;
+        }
+        if (start < offer->hi && start < hold->hi) return true;
+    }
+    return false;
+}
+
+static bool proof_ready(const struct checker *desk, const struct ticket *ticket) {
+    return ticket->facts.locked == 0 && !proof_blocked(desk, ticket);
+}
+
 static bool same_request(const struct receipt *entry, const char *policy,
                          const char *primary, const char *backup) {
     return strcmp(entry->policy, policy) == 0 && strcmp(entry->primary, primary) == 0 &&
@@ -29,8 +51,9 @@ static const struct receipt *review(struct checker *desk, const struct reel *ree
     struct ticket b;
     bool paired = *backup != '\0';
     if (!read_proof(&a, reel, primary) || (paired && !read_proof(&b, reel, backup))) return NULL;
-    const struct ticket *chosen = ticket_preferred(&a, a.facts.locked == 0,
-                                                   &b, paired && b.facts.locked == 0, policy);
+    /* New handoffs are decided against the holds active at the moment of review. */
+    const struct ticket *chosen = ticket_preferred(&a, proof_ready(desk, &a),
+                                                   &b, paired && proof_ready(desk, &b), policy);
 
     struct receipt entry = {.release_at = desk->held, .accepted = chosen != NULL, .backup_won = chosen == &b};
     strcpy(entry.id, id);

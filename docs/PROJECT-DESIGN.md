@@ -20,3 +20,5 @@ The desk owns measurements and paper format. The register verifies papers agains
 | TRAP-42 | Identical replays keep their original output and add no record | `core/review/window.c` | `tests/test_register.py` |
 | TRAP-53 | A physically restricted primary can give way to an eligible backup | `core/review/window.c` | `tests/test_register.py` |
 | TRAP-58 | A bad final archive row leaves the entire receiving register empty | `core/review/archive.c` | `tests/test_transfer.py` |
+| TRAP-64 | A late hold blocks only the cells a proof actually samples, so an overlapping-but-skipped proof and its eligible backup stay deliverable | `core/review/window.c` | `tests/test_register.py` `tests/test_transfer.py` |
+| TRAP-71 | Repeated long-reel measurement is served from bounded per-step block summaries without copying the reel | `core/reel/measure.c` | `tests/bench_live.py` |

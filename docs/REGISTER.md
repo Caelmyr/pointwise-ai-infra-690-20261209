@@ -12,4 +12,6 @@
 
 One register has 64 restriction slots and 2,048 decision slots. A malformed submission uses zero slots. Both proofs in a `take` request must describe the active reel and pass its independent data check. A result carries the receipt ID, `accepted` or `held`, the number of holds registered at that point and the filed paper. A held result retains the primary paper.
 
-An exact replay of a filed request returns its saved reply. Changing an operand while keeping the same ID is an error. `history` also preserves the saved decision.
+A new handoff is decided against the holds registered at that moment. A hold blocks a proof only when it overlaps a cell the proof actually samples: for a sampled proof the skipped cells between sampling points stay deliverable. When a hold hits the primary's sampled cells, the request is held unless the paired backup is clear, in which case the backup is actually filed. `any` may choose either clear proof; `first` keeps the argument order and only falls through when the primary is not deliverable.
+
+An exact replay of a filed request returns its saved reply. Changing an operand while keeping the same ID is an error. `history` also preserves the saved decision, so holds added after a decision never rewrite the original reply.

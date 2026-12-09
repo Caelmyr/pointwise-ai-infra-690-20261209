@@ -6,4 +6,4 @@ A transfer starts with `V1 HOLD_COUNT RECORD_COUNT` or `V2 HOLD_COUNT RECORD_COU
 
 `V2` adds `P ID ACCEPTED HOLD_COUNT POLICY BACKUP_WON PRIMARY BACKUP`. The winner flag is zero when the primary was filed and one when the backup was filed. With a held decision the winner flag is zero. Code that only submits standalone checks can continue to use `V1` transfers.
 
-The register validates every paper against the original reel. Reopening a transfer retains the recorded acceptance and selected paper at the original time of handoff. Late restrictions from the transfer are loaded for new checks.
+The register validates every paper against the original reel. Reopening a transfer retains the recorded acceptance and selected paper at the original time of handoff, both in `history` replies and on replay; holds loaded from the transfer apply only to decisions made after the reopen. Late restrictions from the transfer are loaded for new checks.

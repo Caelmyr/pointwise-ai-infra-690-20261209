@@ -7,6 +7,17 @@
 
 #define REEL_CAP 262144u
 #define STEP_CAP 255u
+#define SUMMARY_BLOCK 256u
+
+/* Two-level per-step prefix: block summaries plus short edge scans over raw cells. */
+struct step_summary {
+    size_t step;
+    size_t entries;
+    size_t *offset;
+    uint32_t *ink;
+    uint32_t *locked;
+    uint64_t *witness;
+};
 
 struct measures {
     uint64_t ink;
@@ -21,9 +32,10 @@ struct reel_layout {
 
 struct reel {
     unsigned char *cells;
-    unsigned char *transfer;
     size_t length;
     uint64_t edition;
+    /* Lazily built block summaries, directly indexed by sampling step (1..255). */
+    struct step_summary *summaries;
 };
 
 bool reel_open(struct reel *out, const char *path);
