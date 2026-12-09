@@ -1,0 +1,7 @@
+services:
+  rollrelay:
+    build: .
+    network_mode: none
+    stdin_open: true
+    volumes:
+      - ./work:/work

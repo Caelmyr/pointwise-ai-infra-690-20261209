@@ -1,0 +1,4 @@
+window 0 6 whole
+sample 2 0 6 even
+sample 2 1 6 odd
+lend first 0 3 west 3 6 east

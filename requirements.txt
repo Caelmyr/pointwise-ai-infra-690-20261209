@@ -1,0 +1,2 @@
+# The CLI uses C11 and the C standard library.
+# The optional integration tests use Python 3.11's standard library.
